@@ -34,10 +34,27 @@ class RiskConfig:
 
 
 @dataclass(frozen=True)
+class LLMConfig:
+    enabled: bool
+    model: str
+    analysis_node_max_tokens: int
+    trace_path: Path
+
+
+_LLM_DEFAULTS = {
+    "enabled": False,
+    "model": "claude-sonnet-5",
+    "analysis_node_max_tokens": 2048,
+    "trace_path": "logs/llm_trace.jsonl",
+}
+
+
+@dataclass(frozen=True)
 class Config:
     system: SystemConfig
     active_strategies: tuple[StrategyConfig, ...]
     risk: RiskConfig
+    llm: LLMConfig
     raw: Mapping[str, Any]  # full parsed YAML, for sections later phases consume
 
 
@@ -82,9 +99,18 @@ def load_config(path: str | Path) -> Config:
         portfolio_value_usd=float(risk_raw["portfolio_value_usd"]),
     )
 
+    llm_raw = {**_LLM_DEFAULTS, **(raw.get("llm") or {})}
+    llm = LLMConfig(
+        enabled=bool(llm_raw["enabled"]),
+        model=str(llm_raw["model"]),
+        analysis_node_max_tokens=int(llm_raw["analysis_node_max_tokens"]),
+        trace_path=Path(llm_raw["trace_path"]),
+    )
+
     return Config(
         system=system,
         active_strategies=tuple(active_strategies),
         risk=risk,
+        llm=llm,
         raw=raw,
     )

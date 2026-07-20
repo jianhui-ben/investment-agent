@@ -88,3 +88,31 @@ class TestLoadConfig:
         config = load_config(REPO_ROOT / "config" / "strategies.yaml")
         assert config.system.execution_mode is ExecutionMode.SANDBOX
         assert [s.name for s in config.active_strategies] == ["value", "momentum"]
+
+
+LLM_YAML = VALID_YAML + """
+llm:
+  enabled: true
+  model: claude-sonnet-5
+  analysis_node_max_tokens: 2048
+  trace_path: logs/llm_trace.jsonl
+"""
+
+
+class TestLLMConfig:
+    def test_parses_llm_section(self, tmp_path):
+        config = load_config(write_yaml(tmp_path, LLM_YAML))
+        assert config.llm.enabled is True
+        assert config.llm.model == "claude-sonnet-5"
+        assert config.llm.analysis_node_max_tokens == 2048
+        assert config.llm.trace_path == Path("logs/llm_trace.jsonl")
+
+    def test_defaults_to_disabled_when_section_absent(self, tmp_path):
+        config = load_config(write_yaml(tmp_path, VALID_YAML))
+        assert config.llm.enabled is False
+        assert config.llm.model == "claude-sonnet-5"
+
+    def test_repo_template_has_llm_section_disabled(self):
+        config = load_config(REPO_ROOT / "config" / "strategies.yaml")
+        assert config.llm.enabled is False
+        assert config.llm.model == "claude-sonnet-5"

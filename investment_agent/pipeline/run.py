@@ -17,6 +17,7 @@ from investment_agent.config import Config, load_config
 from investment_agent.data.feed import DataFeed
 from investment_agent.data.mock_feed import MockDataFeed
 from investment_agent.models import Action, StrategySignal, TradeOrder
+from investment_agent.pipeline.analysis_node import AnalysisNode
 from investment_agent.pipeline.nodes import (
     DataFetcher,
     ExecutionNode,
@@ -36,11 +37,21 @@ class PipelineReport:
     execution: ExecutionResult | None
 
 
+def _default_analysis_node(config: Config) -> AnalysisNode:
+    import anthropic
+
+    from investment_agent.llm.traced import TracedLLM
+
+    llm = TracedLLM(anthropic.Anthropic(), trace_path=config.llm.trace_path)
+    return AnalysisNode(llm, config.llm)
+
+
 def run_once(
     config: Config,
     tickers: list[str],
     feed: DataFeed | None = None,
     as_of: date | None = None,
+    analysis_node: AnalysisNode | None = None,
 ) -> PipelineReport:
     feed = feed if feed is not None else MockDataFeed(cache_dir="data/cache")
     as_of = as_of or date.today()
@@ -53,6 +64,10 @@ def run_once(
         history, fundamentals = fetcher.fetch(ticker, as_of)
         metrics = quant.compute(history, fundamentals)
         signals.extend(s.generate_signal(metrics) for s in strategies)
+
+    if config.llm.enabled:
+        node = analysis_node or _default_analysis_node(config)
+        signals = [node.analyze(s) for s in signals]
 
     buys = sorted(
         (s for s in signals if s.action is Action.BUY), key=lambda s: s.score, reverse=True
@@ -101,6 +116,8 @@ def main() -> None:
     for s in report.signals:
         print(f"  [{s.strategy:>8}] {s.ticker} {s.as_of} {s.action.value.upper():<4} "
               f"score={s.score:.2f}  {s.rationale}")
+        if s.confidence is not None:
+            print(f"           analysis confidence={s.confidence:.2f}  {s.qualitative_notes}")
     if report.order:
         o = report.order
         print(f"\norder: {o.action.value.upper()} {o.quantity} {o.ticker} @ ~${o.est_price:.2f} "

@@ -4,7 +4,13 @@ from pathlib import Path
 
 import pandas as pd
 
-from investment_agent.config import Config, RiskConfig, SystemConfig, StrategyConfig
+from investment_agent.config import (
+    Config,
+    LLMConfig,
+    RiskConfig,
+    SystemConfig,
+    StrategyConfig,
+)
 from investment_agent.models import Action, ExecutionMode, Fundamentals
 from investment_agent.pipeline.run import run_once
 
@@ -41,6 +47,12 @@ def make_config(tmp_path: Path) -> Config:
             daily_loss_limit_pct=0.02,
             portfolio_value_usd=100_000,
         ),
+        llm=LLMConfig(
+            enabled=False,
+            model="claude-sonnet-5",
+            analysis_node_max_tokens=2048,
+            trace_path=tmp_path / "logs" / "llm_trace.jsonl",
+        ),
         raw={},
     )
 
@@ -57,6 +69,48 @@ def flat_expensive_feed() -> StubFeed:
         [100.0] * 130,
         Fundamentals(ticker="TEST", pe=55.0, pb=8.0, market_cap_b=50.0, sector="Technology"),
     )
+
+
+class StubAnalysisNode:
+    """Implements AnalysisNode's interface; marks each signal it touches."""
+
+    def __init__(self):
+        self.analyzed = []
+
+    def analyze(self, signal):
+        from dataclasses import replace
+
+        self.analyzed.append(signal.ticker)
+        return replace(signal, qualitative_notes="stub analysis", confidence=0.5)
+
+
+def enable_llm(config: Config) -> Config:
+    from dataclasses import replace
+
+    return replace(config, llm=replace(config.llm, enabled=True))
+
+
+class TestAnalysisWiring:
+    def test_enabled_llm_enriches_every_signal(self, tmp_path):
+        config = enable_llm(make_config(tmp_path))
+        node = StubAnalysisNode()
+        report = run_once(
+            config, ["TEST"], feed=rising_feed(), as_of=date(2024, 6, 28),
+            analysis_node=node,
+        )
+        assert len(node.analyzed) == 2  # one per strategy signal
+        assert all(s.confidence == 0.5 for s in report.signals)
+        assert all(s.qualitative_notes == "stub analysis" for s in report.signals)
+
+    def test_disabled_llm_skips_analysis(self, tmp_path):
+        config = make_config(tmp_path)  # llm.enabled is False
+        node = StubAnalysisNode()
+        report = run_once(
+            config, ["TEST"], feed=rising_feed(), as_of=date(2024, 6, 28),
+            analysis_node=node,
+        )
+        assert node.analyzed == []
+        assert all(s.confidence is None for s in report.signals)
 
 
 class TestRunOnce:

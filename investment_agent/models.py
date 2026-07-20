@@ -54,10 +54,15 @@ class StrategySignal:
     score: float  # 0..1 conviction
     metrics: QuantMetrics
     rationale: str
+    # Set by AnalysisNode (Phase 2); defaults mean LLM analysis has not run.
+    qualitative_notes: str = ""
+    confidence: float | None = None
 
     def __post_init__(self):
         if not 0.0 <= self.score <= 1.0:
             raise ValueError(f"score must be in [0, 1], got {self.score}")
+        if self.confidence is not None and not 0.0 <= self.confidence <= 1.0:
+            raise ValueError(f"confidence must be in [0, 1], got {self.confidence}")
 
 
 @dataclass(frozen=True)

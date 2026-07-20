@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Multi-strategy investment agent: deterministic pipeline with LLM analysis nodes (Phase 1: pure-Python foundation, sandbox execution only)"
 requires-python = ">=3.11"
 dependencies = [
+    "anthropic>=0.90",
     "pandas>=2.0",
     "pyyaml>=6.0",
 ]

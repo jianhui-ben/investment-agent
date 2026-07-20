@@ -45,7 +45,11 @@ robinhood_mcp:
   agentic_account_only: true
 
 llm:
-  # Phase 2+ only — no LLM calls exist in Phase 1.
-  model: claude-sonnet-4-6
-  analysis_node_max_tokens: 1024
-  enable_tracing: true
+  # AnalysisNode Bull/Bear debate (Phase 2). Flip enabled to true once
+  # Anthropic API credentials are available; requires the `anthropic` package.
+  enabled: false
+  model: claude-sonnet-5
+  # Covers adaptive thinking + the structured JSON answer per sub-call.
+  analysis_node_max_tokens: 2048
+  # Every LLM call is logged here with latency, tokens, and estimated cost.
+  trace_path: logs/llm_trace.jsonl

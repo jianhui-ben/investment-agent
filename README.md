@@ -10,9 +10,11 @@ Config ──► Strategy Router
                └─ SignalAggregator ─► RiskFilter ─► [Human gate] ─► ExecutionNode ─► Robinhood MCP (Phase 4)
 ```
 
-## Status: Phase 1 — Abstract Foundation + Sandbox
+## Status: Phase 2 — LLM Analysis Layer (Bull/Bear debate)
 
-Pure Python, **no LLM calls, no external API calls**. Mock/cached data, two strategies (Value, Momentum), backtest runner, and a log-only sandbox `ExecutionNode`.
+Phase 1 (pure-Python foundation) plus a contained **Bull/Bear debate** inside `AnalysisNode`: two short Claude sub-calls argue opposing qualitative cases over QuantNode's pre-computed metrics, and a deterministic consensus writes `StrategySignal.qualitative_notes` and `.confidence`. All math stays in Python — the LLM receives verified metrics only and must call `tools/finance_math.py` for any calculation (schema-constrained JSON output, validated again in code). Every LLM call is traced to `logs/llm_trace.jsonl` with latency, tokens, and estimated cost.
+
+LLM analysis is off by default (`llm.enabled: false` in `config/strategies.yaml`); the pipeline runs fully offline without it. Flip it on once `ANTHROPIC_API_KEY` is available.
 
 ## Setup
 
