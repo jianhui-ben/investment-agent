@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+dist/
+
+# Local data cache (seeded via scripts/seed_cache.py) and runtime logs
+data/cache/
+logs/
+
+.DS_Store
+.idea/
+.vscode/

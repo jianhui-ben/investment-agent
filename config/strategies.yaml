@@ -1,0 +1,51 @@
+# Strategy configuration — switching strategies means editing this file only.
+# Core pipeline logic never changes.
+
+system:
+  execution_mode: sandbox   # sandbox | paper | live
+  require_human_approval: true
+  audit_log_path: logs/trades.jsonl
+
+strategies:
+  active: [value, momentum]
+
+  value:
+    enabled: true
+    weight: 0.5
+    params:
+      pe_max: 20
+      pb_max: 2.0
+      min_market_cap_b: 5
+
+  momentum:
+    enabled: true
+    weight: 0.5
+    params:
+      lookback_days: 20
+      min_momentum_score: 0.6
+
+  swing:
+    enabled: false
+    weight: 0.0
+    params:
+      rsi_oversold: 30
+      rsi_overbought: 70
+      holding_days_max: 14
+
+risk:
+  max_position_size_pct: 0.05
+  max_sector_concentration_pct: 0.30
+  daily_loss_limit_pct: 0.02
+  # Reference portfolio value used for position sizing in sandbox/paper modes.
+  portfolio_value_usd: 100000
+
+robinhood_mcp:
+  enabled: false           # flip to true in Phase 4
+  endpoint: "https://agent.robinhood.com/mcp/trading"
+  agentic_account_only: true
+
+llm:
+  # Phase 2+ only — no LLM calls exist in Phase 1.
+  model: claude-sonnet-4-6
+  analysis_node_max_tokens: 1024
+  enable_tracing: true
